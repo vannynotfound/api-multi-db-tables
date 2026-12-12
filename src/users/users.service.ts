@@ -7,6 +7,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import * as bcrypt from 'bcryptjs';
 import { RowDataPacket, OkPacket } from 'mysql2';
+import { isRole, ROLES } from '../auth/roles';
 
 @Injectable()
 export class UsersService {
@@ -23,6 +24,9 @@ export class UsersService {
         }
         if (!password || password.length < 6) {
             throw new BadRequestException('password is required and must be at least 6 characters');
+        }
+        if (!isRole(role)) {
+            throw new BadRequestException(`role must be one of: ${ROLES.join(', ')}`);
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -47,6 +51,15 @@ export class UsersService {
             [username],
         );
         return rows[0];
+    }
+
+    /** id, username and role only, or undefined. Used to authorize each request. */
+    async findAuthUserById(id: number): Promise<{ id: number; username: string; role: string } | undefined> {
+        const [rows] = await this.pool().execute<RowDataPacket[]>(
+            'SELECT id, username, role FROM users WHERE id = ?',
+            [id],
+        );
+        return rows[0] as { id: number; username: string; role: string } | undefined;
     }
 
     async findById(id: number): Promise<any> {
@@ -96,11 +109,11 @@ export class UsersService {
         }
 
         if (partial.role !== undefined) {
-            if (!partial.role.trim()) {
-                throw new BadRequestException('role cannot be empty');
+            if (!isRole(partial.role)) {
+                throw new BadRequestException(`role must be one of: ${ROLES.join(', ')}`);
             }
             fields.push('role = ?');
-            values.push(partial.role.trim());
+            values.push(partial.role);
         }
 
         if (fields.length === 0) {

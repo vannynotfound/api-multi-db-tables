@@ -10,9 +10,12 @@ import {
 } from '@nestjs/common';
 import { ProductsService } from './products.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { parseId } from '../common/parse-id.util';
 
-@UseGuards(JwtAuthGuard)
+// Any signed-in user can read; only admins can change the catalog.
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('products')
 export class ProductsController {
     constructor(private readonly productsService: ProductsService) {}
@@ -27,6 +30,7 @@ export class ProductsController {
         return this.productsService.findById(parseId(id));
     }
 
+    @Roles('admin')
     @Post()
     async create(
         @Body()
@@ -44,6 +48,7 @@ export class ProductsController {
         );
     }
 
+    @Roles('admin')
     @Put(':id')
     async update(
         @Param('id') id: string,
@@ -62,6 +67,7 @@ export class ProductsController {
         return this.productsService.updateProduct(parseId(id), partial);
     }
 
+    @Roles('admin')
     @Delete(':id')
     async remove(@Param('id') id: string) {
         return this.productsService.deleteProduct(parseId(id));

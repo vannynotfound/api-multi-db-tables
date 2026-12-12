@@ -26,10 +26,15 @@ export class OrdersService {
         INNER JOIN products p ON p.id = o.product_id
         LEFT JOIN categories c ON c.id = p.category_id`;
 
-    async getAll() {
-        const [rows] = await this.pool().execute<RowDataPacket[]>(
-            `${this.selectOrder} ORDER BY o.id`,
-        );
+    /** Every order, or only the given user's orders. */
+    async getAll(userId?: number) {
+        const [rows] =
+            userId === undefined
+                ? await this.pool().execute<RowDataPacket[]>(`${this.selectOrder} ORDER BY o.id`)
+                : await this.pool().execute<RowDataPacket[]>(
+                      `${this.selectOrder} WHERE o.user_id = ? ORDER BY o.id`,
+                      [userId],
+                  );
         return rows;
     }
 
